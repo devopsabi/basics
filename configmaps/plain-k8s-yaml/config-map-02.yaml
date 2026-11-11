@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config-file
+  namespace: frontend
+data:
+  application.properties.tmpl: |
+    server.port=8080
+    spring.profiles.active=${APP_ENV}
+    logging.level.root=${LOG_LEVEL}
+    api.url=${API_URL}
+    feature.enabled=${FEATURE_X}
