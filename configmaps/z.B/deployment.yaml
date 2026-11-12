@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: frontend-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: frontend-api
+      annotations:
+        # Bump this value whenever config changes to force a rolling restart
+        config-revision: "2"
+    spec:
+      containers:
+        - name: frontend-api
+          image: devopsabi/frontend-server:01
+          ports:
+            - containerPort: 8080
+
+          # Env var injection (good for flags/log level/endpoints read at startup)
+          env:
+            - name: API_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: API_ENDPOINT
+            - name: FEATURE_XYZ_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: FEATURE_XYZ_ENABLED
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: LOG_LEVEL
+
+          # File-based config (good when app expects a config file)
+          volumeMounts:
+            - name: app-config-vol
+              mountPath: /etc/config
+              readOnly: true
+
+#          readinessProbe:
+#            httpGet:
+#              path: /healthz
+#              port: 8080
+#            initialDelaySeconds: 5
+#            periodSeconds: 10
+
+      volumes:
+        - name: app-config-vol
+          configMap:
+            name: app-config
+            items:
+              - key: app.properties
+                path: app.properties
+
